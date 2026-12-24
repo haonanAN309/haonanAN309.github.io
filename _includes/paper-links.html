@@ -1,4 +1,7 @@
 <a href="{{ include.paper.paperurl | escape }}">Download Paper</a>
+{% if include.paper.projecturl and include.paper.projecturl != empty %}
+  | <a href="{{ include.paper.projecturl | escape }}">Project Page</a>
+{% endif %}
 {% if include.paper.codeurl and include.paper.codeurl != empty %}
   | <a href="{{ include.paper.codeurl | escape }}">Code</a>
 {% endif %}
