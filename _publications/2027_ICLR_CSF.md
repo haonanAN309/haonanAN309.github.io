@@ -1,5 +1,6 @@
 ---
 title: "[ICLR 2027] Continuous Syndrome Forensics for Proactive Image Manipulation Localization and Reconstruction"
+ccf: A
 collection: publications
 category: first_author
 permalink: /publication/2027_ICLR_CSF
