@@ -89,6 +89,8 @@ git clone --filter=blob:none https://github.com/thu-ml/SageAttention.git vendor/
 git -C vendor/SageAttention checkout eed55afe8c3213a2e32a7d6aec150fd79d6e49f5
 ```
 
+`pip check` may report that `cosmos-guardrail` and `retinaface-py` require `opencv-python`. The headless package supplies the same `cv2` module under a different package name. Keep only the headless package for this setup.
+
 Build the SM90 extensions for Full24E2. The supplied [patch](sm90a.patch) limits the build to the target GPU architecture and adjusts the compiler flags. Set `CUDA_HOME` to your CUDA 13 installation. In Bash, the following commands infer it from `nvcc` on the current path.
 
 ```bash
@@ -106,18 +108,26 @@ export PYTHONPATH="$PWD/vendor/SageAttention"
 
 ### 2. Prepare and check input files
 
-Sign in using `hf auth login` with permission to access the checkpoints and [Cosmos Guardrail](https://huggingface.co/nvidia/Cosmos-1.0-Guardrail). Keep credentials outside this directory. Use a dedicated empty cache. [assets.py](assets.py) downloads the two Diffusers checkpoints and guardrail dependencies when called with `--fetch`. It verifies local files when called without that flag. Allow about 60 GB for the models, plus caches and outputs. The FA3 command runs in a separate process on the H100.
+Sign in with `hf auth login` before running this block. Your account needs access to the checkpoints and [Cosmos Guardrail](https://huggingface.co/nvidia/Cosmos-1.0-Guardrail). Keep credentials outside the project. Allow about 60 GB for the models, plus caches and outputs.
+
+Start with empty `models/hub` and `models/offline-runtime` directories or let the commands create them. On shared servers, NLTK can reject text data that other users can modify. Set `umask 077` **before downloading** to keep new files private. The parentheses limit the settings to this setup step.
 
 ```bash
-export HF_HUB_CACHE="$PWD/models/hub"
-unset HF_HUB_OFFLINE
-python code/assets.py --models models --fetch
-python -c 'from kernels import get_kernel; get_kernel("kernels-community/flash-attn3", revision="acb0f42e6901d3e9effa8a83bd32bc2bf0cfdfc2")'
-export HF_HUB_OFFLINE=1
-python code/inputs.py --models models --cosmos vendor/cosmos
+(
+  set -e
+  umask 077
+  export HF_HUB_CACHE="$PWD/models/hub"
+  unset HF_HUB_OFFLINE
+  python code/assets.py --models models --fetch
+  python -c 'from kernels import get_kernel; get_kernel("kernels-community/flash-attn3", revision="acb0f42e6901d3e9effa8a83bd32bc2bf0cfdfc2")'
+  export HF_HUB_OFFLINE=1 HF_HOME="$PWD/models/offline-runtime"
+  CUDA_VISIBLE_DEVICES="" python code/inputs.py --models models --cosmos vendor/cosmos --check-blocklist
+)
 ```
 
-The last command verifies the pinned Diffusers sources, tokenizer inputs and UniPC schedules without loading the model weights. It reads the official negative prompt from the Cosmos checkout, disables duration and resolution templates and checks the positive and negative token hashes. See [reference.json](reference.json) for the configuration and model hashes.
+[assets.py](assets.py) downloads and verifies both checkpoints and checks the Guardrail revisions. Omit `--fetch` to verify existing files. The FA3 download runs on the H100. The final command checks the Guardrail blocklist on the D1 warm-up prompt using only the CPU. If NLTK reports a permissions error, repeat this step with fresh private cache directories. Changing the mask leaves existing permissions unchanged.
+
+The same command verifies the pinned Diffusers sources, initial noise, positive and negative token hashes, and UniPC schedules. It reads the official negative prompt from the Cosmos checkout and disables duration and resolution templates. See [reference.json](reference.json) for the configuration and model hashes.
 
 ### 3. Try one matched input
 
@@ -125,7 +135,7 @@ Expose one allocated GPU to the process. The input panels A and B identify the t
 
 ```bash
 set -e
-export HF_HUB_CACHE="$PWD/models/hub" HF_HUB_OFFLINE=1
+export HF_HUB_CACHE="$PWD/models/hub" HF_HOME="$PWD/models/offline-runtime" HF_HUB_OFFLINE=1
 export PYTHONPATH="$PWD/vendor/SageAttention"
 export OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 TOKENIZERS_PARALLELISM=false TORCHINDUCTOR_COMPILE_THREADS=3
 for tag in B35 Full24E2 AK35fa; do

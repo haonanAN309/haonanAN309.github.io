@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 
 from replay import HERE, load, require
@@ -78,15 +79,35 @@ def check_schedule(solver, steps):
     require(actual == REFERENCE["schedules"][str(steps)], "Schedule differs from the recorded run")
 
 
+def check_blocklist(warmup):
+    """Exercise the CPU text filter before loading the GPU models."""
+    require(os.environ.get("HF_HUB_OFFLINE") == "1", "Set HF_HUB_OFFLINE=1 after downloading the assets.")
+    from cosmos_guardrail.cosmos_guardrail import Blocklist
+
+    try:
+        safe, message = Blocklist().is_safe(warmup["prompt"])
+    except LookupError as error:
+        raise RuntimeError(
+            "Guardrail could not read its NLTK data. Repeat setup step 2 with umask 077 "
+            "and fresh, private HF_HUB_CACHE and offline HF_HOME directories."
+        ) from error
+    require(safe, f"Guardrail rejected the warm-up prompt: {message}")
+    print("Guardrail blocklist passed on the D1 warm-up prompt.", flush=True)
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, help="Parent of both checkpoint directories")
     parser.add_argument("--cosmos", type=Path, help="Pinned NVIDIA Cosmos source tree")
+    parser.add_argument("--check-blocklist", action="store_true",
+                        help="Check the cached Guardrail blocklist offline using the D1 warm-up prompt")
     args = parser.parse_args()
     if bool(args.models) != bool(args.cosmos):
         parser.error("Provide both --models and --cosmos for the tokenizer checks")
     records = panel()
+    if args.check_blocklist:
+        check_blocklist(records[0])
     for row in records:
         noise(row)
     print("All 49 prompt and noise hashes match (including warm-up).", flush=True)

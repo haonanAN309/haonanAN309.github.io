@@ -577,6 +577,12 @@ em {
   z-index: 4;
   pointer-events: none;
 }
+@media (min-width: 691px) {
+  .film[data-verdict]:is(:fullscreen, .large) .side.right {
+    left: auto;
+    right: 16px;
+  }
+}
 .prompt {
   position: relative;
   flex-shrink: 0;

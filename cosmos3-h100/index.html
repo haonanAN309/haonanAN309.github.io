@@ -168,8 +168,9 @@ SOFTWARE.
               within each scene category, keeping both seeds and all three configurations together.
             </p>
             <p>
-              Both optimized pipelines skip encoding an empty input video, keep safety checks on the GPU
-              and speed up the VAE decoder that turns compressed video features into frames.
+              Both optimized pipelines skip encoding an empty input video and speed up the VAE decoder
+              that turns compressed video features into frames. They also keep the safety models on the
+              GPU between calls to avoid copying the weights back and forth.
             </p>
             <a href="data/breakdown.csv" download>Download stage timings</a>
           </div>
@@ -290,6 +291,7 @@ SOFTWARE.
               attention weights by values in FP8. Each video token can still attend to all 31 time slices.
               Text attention uses FlashAttention-3.
             </p>
+            <a href="data/profile.csv" download>Download the step 5 GPU profile</a>
           </div>
         </details>
         <details>
