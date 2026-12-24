@@ -134,6 +134,8 @@ done
 python code/compare.py outputs/test/{B35,Full24E2,AK35fa}
 ```
 
+**To reproduce the turbine example in the report**, use `--panel B --case F03` (seed `1702370469`) for all three configurations and choose fresh output directories. Panel A uses the same prompt with seed `1698353216`. This single case checks the generation workflow. The reported speedup uses all 48 matched inputs.
+
 The three MP4s with `F03` in their names show the same wind turbine prompt and initial noise. [compare.py](compare.py) validates the input IDs, counts, stage totals and generated files. It reports exact matches to the recorded VAE inputs and original encoded videos separately. The files under `media/` are synchronized side-by-side examples and have their own encoding. Timing varies even when the bytes match. If the output differs, watch the paired clips before assessing quality.
 
 In a separate F03 check across both seeds, all four optimized MP4s matched the archived files byte for byte. The BF16 baseline matched immediately on panel A. On panel B (seed `1702370469`), the VAE input and MP4 differed on the first run and matched exactly after a fresh process restart on the same GPU. The 48-input benchmark excludes these six checks and the retry.

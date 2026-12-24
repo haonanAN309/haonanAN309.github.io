@@ -234,6 +234,9 @@ SOFTWARE.
             <li data-recipe="AK24v" data-batch="I"><strong></strong><span>Reduce to 24 steps</span></li>
             <li data-recipe="Full24E2" data-batch="final"><strong></strong><span>Skip 32 layers on 7 steps</span></li>
           </ol>
+          <p class="fine">
+            We measured 82.90&nbsp;s and 60.40&nbsp;s on 24 development inputs. The other three times come from the 48 held-out inputs in Fig.&nbsp;1.
+          </p>
         </div>
         <details>
           <summary>Which changes made FP8 faster on the H100?</summary>
@@ -515,7 +518,7 @@ SOFTWARE.
         <ol class="workflow">
           <li><b>Set the baseline</b>NVIDIA’s 35-step example uses the Karras noise schedule. The Diffusers example disables it. I used NVIDIA’s exact timesteps.</li>
           <li><b>Match the runs</b>Each prompt used two seeds. All versions of a given input ran on the same GPU with matching initial noise hashes.</li>
-          <li><b>Verify the work</b>The benchmark counted 1,280 layer executions per 24-step video. It checked all 121 frames for safety and exported the first 120 at 24 fps.</li>
+          <li><b>Verify the work</b>Each 24-step video required 1,280 layer executions. Cosmos screened the prompt and applied its default face filter to all 121 frames. We exported the first 120 at 24 fps.</li>
           <li><b>Check the action</b>Prompt adherence matters even when the motion looks natural. A smooth grasp still fails if the robot lifts the wrong object.</li>
         </ol>
         <details>

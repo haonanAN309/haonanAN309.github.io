@@ -36,7 +36,7 @@ At **24 steps**, I rated **41 pairs tied**, preferred the optimized clip in **4*
 
 ## Reproduce the results
 
-**Check saved results on CPU** with Python 3.10+ from the repository root. These commands use only the standard library.
+**Check saved results on CPU** with Python 3.10+ and the standard library. Run the commands from the folder containing `code/` and `data/`. If you cloned the personal website repository, run `cd cosmos3-h100` first. If you downloaded [code.zip](code.zip), open a terminal in the extracted folder.
 
 ```sh
 python3 code/replay.py
