@@ -1,0 +1,4 @@
+<a href="{{ include.paper.paperurl | escape }}">{{ include.paper.paperlabel | default: "Download Paper" | escape }}</a>
+{% if include.paper.alternateurl and include.paper.alternateurl != empty %}
+  | <a href="{{ include.paper.alternateurl | escape }}">{{ include.paper.alternatelabel | escape }}</a>
+{% endif %}

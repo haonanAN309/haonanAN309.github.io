@@ -11,6 +11,8 @@ I am a third-year PhD student in the Department of Computer Science at City Univ
 
 ## News
 
+* **Dec. 2026** — 🎉 My first-authored paper, [Continuous Syndrome Forensics for Proactive Image Manipulation Localization and Reconstruction](/publication/2027_ICLR_CSF), has been accepted at **ICLR 2027**!
+
 * **Sep. 2026** — 🎉 1 co-author paper has been accepted by NeurIPS'26! Congratulations to Yihang!
 
 * **Sep. 2026** — Awarded the Research Tuition Scholarship (RTS) by City University of Hong Kong.

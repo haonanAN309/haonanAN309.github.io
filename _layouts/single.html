@@ -55,6 +55,9 @@ layout: default
           <p style="font-size: smaller">Recommended citation: {{ page.citation }}<br /><a href="{{ page.slidesurl }}">Download Slides</a></p>
         {% elsif page.citation %}
           <p style="font-size: smaller">Recommended citation: {{ page.citation }}</p>
+        {% elsif page.collection == 'publications' and page.paperurl and page.paperurl != empty %}
+          <p>{% include paper-links.html paper=page %}
+          {% if page.slidesurl and page.slidesurl != empty %} | <a href="{{ page.slidesurl | escape }}">Download Slides</a>{% endif %}</p>
         {% elsif page.slidesurl %}
           <p style="font-size: smaller"><a href="{{ page.slidesurl }}">Download Slides</a></p>
         {% endif %}
