@@ -1,0 +1,38 @@
+--- a/setup.py
++++ b/setup.py
+@@ -48,14 +48,14 @@
+     SUPPORTED_ARCHS = {"8.0", "8.6", "8.9", "9.0", "10.0", "12.0", "12.1"}
+ 
+     # Compiler flags.
+-    CXX_FLAGS = ["-g", "-O3", "-fopenmp", "-lgomp", "-std=c++17", "-DENABLE_BF16"]
++    CXX_FLAGS = ["-g0", "-O3", "-fopenmp", "-lgomp", "-std=c++20", "-DENABLE_BF16"]
+     NVCC_FLAGS = [
+         "-O3",
+-        "-std=c++17",
++        "-std=c++20",
+         "-U__CUDA_NO_HALF_OPERATORS__",
+         "-U__CUDA_NO_HALF_CONVERSIONS__",
+         "--use_fast_math",
+-        "--threads=8",
++        "--threads=1",
+         "-Xptxas=-v",
+         "-diag-suppress=174",
+     ]
+@@ -171,7 +171,7 @@
+     # Fused kernels and QAttn variants
+     from torch.utils.cpp_extension import CUDAExtension
+ 
+-    if HAS_SM80 or HAS_SM86 or HAS_SM89 or HAS_SM90 or HAS_SM100 or HAS_SM120 or HAS_SM121:
++    if not HAS_SM90 and (HAS_SM80 or HAS_SM86 or HAS_SM89 or HAS_SM100 or HAS_SM120 or HAS_SM121):
+         ext_modules.append(
+             CUDAExtension(
+                 name="sageattention._qattn_sm80",
+@@ -183,7 +183,7 @@
+             )
+         )
+ 
+-    if HAS_SM89 or HAS_SM90 or HAS_SM100 or HAS_SM120 or HAS_SM121:
++    if not HAS_SM90 and (HAS_SM89 or HAS_SM100 or HAS_SM120 or HAS_SM121):
+         ext_modules.append(
+             CUDAExtension(
+                 name="sageattention._qattn_sm89",

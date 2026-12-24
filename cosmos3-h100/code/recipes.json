@@ -1,0 +1,52 @@
+{
+  "B35": {
+    "steps": 35,
+    "options": [],
+    "capture_decode": true
+  },
+  "Full24E2": {
+    "steps": 24,
+    "options": [
+      "fp8",
+      "e1",
+      "fa3",
+      "fast_fp8",
+      "compiled_kv",
+      "sage",
+      "guard_gpu",
+      "uint8",
+      "vae_pad",
+      "vae_norm"
+    ],
+    "three": {
+      "keep": 31,
+      "global": "none",
+      "edge": 2,
+      "reuse": [
+        7,
+        9,
+        11,
+        13,
+        15,
+        17,
+        19
+      ]
+    },
+    "capture_decode": true
+  },
+  "AK35fa": {
+    "steps": 35,
+    "options": [
+      "fp8",
+      "e1",
+      "fa3",
+      "fast_fp8",
+      "compiled_kv",
+      "guard_gpu",
+      "uint8",
+      "vae_pad",
+      "vae_norm"
+    ],
+    "capture_decode": true
+  }
+}

@@ -1,0 +1,23 @@
+# Core runtime versions used for the benchmark. Install the CUDA builds first.
+diffusers @ git+https://github.com/huggingface/diffusers.git@40992e4044186e292c46c3e4a4c9350d51e1b99e
+accelerate==1.16.0
+av==19.1.0
+cosmos-guardrail==0.3.2
+huggingface-hub==2.8.0
+imageio==2.38.2
+imageio-ffmpeg==0.8.2
+kernels==0.19.3
+ninja==1.13.2
+numpy==2.5.5
+nvidia-modelopt==0.44.0
+packaging==26.4
+peft==0.22.0
+pillow==13.0.0
+retinaface-py==0.0.2
+safetensors==0.8.0
+scipy==1.18.1
+sentencepiece==0.2.3
+setuptools==84.2.1
+tokenizers==0.23.3
+transformers==5.27.1
+triton==3.8.0

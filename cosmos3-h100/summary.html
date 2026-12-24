@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Training-free text-to-video, 3.01× faster on Cosmos3-Nano 16B — Haonan An</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      body {
+        width: 210mm;
+        margin: 0 auto;
+        padding: 8mm 14mm 6mm;
+        font-size: 13px;
+        line-height: 1.5;
+        font-kerning: normal;
+        letter-spacing: normal;
+        font-variant-numeric: normal;
+      }
+      .head,
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .head {
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 8px;
+        font-size: 14px;
+        font-weight: 520;
+      }
+      .head b {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .head img {
+        width: 26px;
+      }
+      h1 {
+        font-size: 36px;
+        margin: 15px 0 6px;
+        letter-spacing: -0.022em;
+      }
+      .lead {
+        font-size: 16px;
+        color: #354235;
+        letter-spacing: normal;
+      }
+      h2 {
+        margin: 11px 0 6px;
+        font-size: 21px;
+        letter-spacing: -0.008em;
+      }
+      h2 span {
+        color: var(--accent);
+        font-size: 13px;
+        margin-right: 8px;
+      }
+      .mini {
+        font-size: 12px;
+        line-height: 1.48;
+        color: #505e54;
+        margin-top: 8px;
+      }
+      table {
+        font-variant-numeric: tabular-nums;
+        font-size: 12.5px;
+      }
+      th,
+      td {
+        padding: 5px 8px;
+      }
+      table tr:last-child td:last-child {
+        color: var(--accent);
+        font-weight: 680;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .cols code {
+        font-size: 0.96em;
+      }
+      .cols b {
+        display: block;
+        margin: 0 0 3px;
+      }
+      p {
+        line-height: 1.48;
+      }
+      .photos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-top: 10px;
+      }
+      .photos img {
+        width: 100%;
+        display: block;
+        border-radius: 4px;
+      }
+      .photos div {
+        position: relative;
+      }
+      .photos div:before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 1px;
+        height: 100%;
+        background: white;
+      }
+      figcaption {
+        font-size: 12px;
+        margin-top: 5px;
+        letter-spacing: normal;
+        line-height: 1.45;
+      }
+      section {
+        margin: 0;
+      }
+      figure {
+        padding: 0;
+        border: 0;
+      }
+      .vote-marks {
+        height: 16px;
+        gap: 2px;
+      }
+      .legend {
+        gap: 12px;
+        margin-bottom: 8px;
+        font-size: 12px;
+      }
+      .foot a {
+        color: #416b0e;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .foot {
+        margin-top: 10px;
+        padding-top: 8px;
+        font-size: 11px;
+        border-top: 1px solid var(--rule);
+        color: var(--sub);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <b><img src="mark.svg" alt="" />Haonan An</b
+      ><strong>Cosmos3-Nano 16B</strong>
+    </div>
+    <h1><span class="training">Training-free</span> text-to-video, <span class="speedup"><em>3.01×</em> faster</span></h1>
+    <p class="lead">
+      On one H100, mean time for a 5-second 720p video fell from <b>144.73 s</b> to <b>48.08 s</b>.
+    </p>
+    <section>
+      <h2><span>01</span> Why start with denoising?</h2>
+      <p style="margin:0 0 8px">Each of 35 steps runs 36 layers twice, once per prompt (positive and negative), for 2,520 layer executions. Denoising took <b>129.329 s</b>. Even if all other work took zero time, the speedup would be only <b>1.12×</b>.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Configuration</th>
+            <th>Denoise</th>
+            <th>Decode</th>
+            <th>Other</th>
+            <th>End to end</th>
+            <th>Speedup</th>
+          </tr>
+        </thead>
+        <tbody id="summary-data"></tbody>
+      </table>
+      <p class="mini">
+        Means in seconds for 48 held-out inputs. Totals include sample SD. Speedups use unrounded medians.<br />
+        Medians of 144.728 s and 48.082 s give 3.010× (95% CI 3.0056–3.0136×, 10,000 stratified bootstrap samples).
+      </p>
+    </section>
+    <section>
+      <h2><span>02</span> How two experiments changed the design</h2>
+      <div class="cols">
+        <p><b>35 steps · Compile the FP8 layer</b>
+          Moving FP8 to video projections saved 2.2 s per clip.
+          A custom layer slowed all 12 runs without compilation. With torch.compile, FP8 conversion fused with other
+          operations and mean time fell from 127.18 s to 96.81 s. We also cached text keys and values and used FlashAttention-3.
+        </p>
+        <p><b>24 steps · Keep the whole clip in view</b>
+          Cosmos3 represents a video as 31 time slices. The staircase shot jumped when attention saw only 11.
+          I kept all 31 with SageAttention. Cutting 35 steps to 24 reduced layer executions from 2,520 to 1,728.
+          On seven steps, reusing the previous step’s change across layers 3–34 cut that count to 1,280.
+        </p>
+      </div>
+      <p style="margin-top:9px"><b>Why choose 24 steps?</b> On steps with reuse, the 22-step version ran eight layers per pass and the 24-step version ran four. Dropping two steps saved just 32 layer executions and 0.91 s per clip. I preferred the baseline in <span class="unbroken">5 of 8</span> pairs at 22 steps and <span class="unbroken">2 of 8</span> at 24 steps. A 14-step variant reached 4× in timing tests. The fastest version with blind reviews on all 48 new inputs used 24 steps.</p>
+    </section>
+    <section>
+      <h2><span>03</span> How the 24-step videos compared with the baseline</h2>
+      <div class="legend">
+        <span><i class="lime"></i>4 better</span><span><i class="sky"></i>41 tied</span
+        ><span><i class="coral"></i>1 worse</span><span><i class="stone"></i>2 inconclusive</span>
+      </div>
+      <div class="vote-marks"></div>
+      <p style="margin-top: 9px">
+        I rated 48 pairs with labels hidden and sides randomized. A tie meant similar overall quality. In 10 of the 41 ties, the same issue appeared on both sides. In one pair, neither bubble left the wand.
+      </p>
+      <div class="photos">
+        <figure>
+          <div><img alt="Courtyard, baseline and 24-step result" src="media/arch.jpg" /></div>
+          <figcaption><b>Courtyard · Tie</b><br />Both shots reveal the olive tree beyond the arch.</figcaption>
+        </figure>
+        <figure>
+          <div><img alt="Turbines, baseline and 24-step result" src="media/turbine.jpg" /></div>
+          <figcaption><b>Wind turbines · Baseline preferred</b><br />The blades on the right split as they turn.</figcaption>
+        </figure>
+      </div>
+      <p class="mini">Each pair uses the same prompt and initial noise. The baseline is on the left and the 24-step result on the right.</p>
+    </section>
+    <section>
+      <h2><span>04</span> How the speedup was measured</h2>
+      <p>
+        We used NVIDIA’s BF16 and FP8 checkpoints without fine-tuning or distillation. I designed the tests with
+        coding agents. They ran all three versions on 24 prompts × 2 seeds, matching GPU and initial noise per input.
+        Timing included safety checks and MP4 export at 24 fps after one warm-up per configuration per GPU.
+      </p>
+    </section>
+    <div class="foot">
+      <span>Haonan An &nbsp; / &nbsp; Independent inference study</span
+      ><span>Watch the paired videos at <a href="https://haonanan309.github.io/cosmos3-h100/">haonanan309.github.io/cosmos3-h100/</a></span>
+    </div>
+    <script src="data/report.js"></script>
+    <script>
+      const s = window.REPORT.stages;
+      const names = ["BF16 · 35 steps", "Optimized · 35 steps", "Optimized · 24 steps"];
+      for (const [i, tag] of ["B35", "AK35fa", "Full24E2"].entries()) {
+        const [m, sd] = s.e2e_s[tag],
+          d = s.denoise_s[tag][0],
+          v = s.decode_s[tag][0];
+        document.querySelector("tbody").innerHTML +=
+          "<tr><th>" +
+          names[i] +
+          "</th>" +
+          [d, v, m - d - v].map((x) => "<td>" + x.toFixed(3) + "</td>").join("") +
+          "<td>" +
+          m.toFixed(2) +
+          " ± " +
+          sd.toFixed(2) +
+          "</td><td>" +
+          ["1.000", "1.618", "3.010"][i] +
+          "×</td></tr>";
+      }
+      const vote = window.REPORT.votes.Full24E2;
+      document.querySelector(".vote-marks").innerHTML = ["Better", "Tie", "Worse", "Unsure"]
+        .map((x, i) => ('<i class="' + ["lime", "sky", "coral", "stone"][i] + '"></i>').repeat(vote[x]))
+        .join("");
+    </script>
+  </body>
+</html>

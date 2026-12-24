@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Training-free text-to-video, 3.01× faster on Cosmos3-Nano 16B — Haonan An</title>
+    <meta
+      name="description"
+      content="Training-free text-to-video on Cosmos3-Nano 16B. A 3.01× end-to-end speedup on one H100, with stage timings and blind video comparisons on 48 held-out inputs."
+    />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="data/report.js"></script>
+    <script defer src="report.js"></script>
+  </head>
+  <body id="top">
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <!-- GitHub mark from https://github.com/primer/octicons (mark-github-16.svg)
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+      -->
+      <symbol id="github" viewBox="0 0 16 16">
+        <path fill="currentColor" stroke="none" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
+      </symbol>
+      <symbol id="paper" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 13h6m-6 4h5" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor" /></symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path d="M6 4v16h3V4zm9 0v16h3V4z" fill="currentColor" />
+      </symbol>
+      <symbol id="equal" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14" /></symbol>
+      <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" /></symbol>
+      <symbol id="warning" viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 9v5m0 3v.1" /></symbol>
+      <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6M9 20H3v-5" /></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5m-14 5v6h18v-6" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to report</a>
+    <header>
+      <div class="nav wrap">
+        <a href="#top" class="brand"
+          ><img src="mark.svg" width="35" height="34" alt="" />Cosmos3<span> / </span><b>Nano 16B</b></a
+        >
+        <nav aria-label="Report">
+          <a href="#overview" aria-current="location">Overview</a><a href="#latency">Latency</a
+          ><a href="#method">Method</a><a href="#tradeoffs">Trade-offs</a><a href="#quality">Quality</a
+          ><a href="#evidence">Evidence</a>
+        </nav>
+        <div class="tools">
+          <a href="summary.pdf" class="btn" aria-label="One-page PDF"
+            ><svg><use href="#paper" /></svg>PDF</a
+          >
+          <a
+            class="btn dark"
+            href="https://github.com/haonanAN309/haonanAN309.github.io/tree/master/cosmos3-h100"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Code on GitHub (opens in a new tab)"
+            title="View code on GitHub"
+          ><svg aria-hidden="true"><use href="#github" /></svg>Code</a>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <section id="overview" class="wrap hero">
+        <div class="kicker">
+          <span>Haonan An</span><i></i><strong>Cosmos3-Nano 16B</strong>
+        </div>
+        <h1><span class="training">Training-free</span> text-to-video, <span class="speedup"><em>3.01×</em> faster</span></h1>
+        <p class="deck">
+          On one H100, mean <span class="unbroken">end-to-end</span> latency fell from
+          <strong>144.73&nbsp;s</strong> to <strong>48.08&nbsp;s</strong>.
+        </p>
+        <p class="scope">
+          Each run generates a 5-second 720p video at 24&nbsp;fps. Timing includes safety checks and MP4
+          export.
+        </p>
+        <noscript
+          >Please enable JavaScript for the paired video viewer and interactive figures.
+          <a href="summary.pdf">Read the one-page report.</a></noscript
+        >
+        <div class="viewer" id="main-viewer" aria-label="Held-out examples"></div>
+        <p class="finding">
+          I rated the 24-step clip as good as or better than the baseline in <b>45 of 48</b> blind
+          comparisons.
+          <button class="textlink" data-show="turbine">
+            Watch the turbine clip<svg><use href="#arrow" /></svg>
+          </button>
+        </p>
+      </section>
+      <section id="latency" class="chapter wrap">
+        <div class="eyeline">01 <span>Performance</span></div>
+        <h2>Where did the time savings come from?</h2>
+        <div class="columns latency">
+          <figure class="bars">
+            <div class="figure-heading"><b>Final evaluation</b><span>24 prompts × 2 seeds</span></div>
+            <div class="legend">
+              <span><i class="lime"></i>Denoising</span><span><i class="sky"></i>VAE decode</span
+              ><span><i class="stone"></i>Other stages</span>
+            </div>
+            <div id="bars"></div>
+            <figcaption>
+              Fig. 1 &nbsp; Bars show mean times in seconds for the same 48 held-out inputs.
+              Speedups compare median end-to-end times. All calculations use unrounded measurements.
+            </figcaption>
+          </figure>
+          <div class="copy">
+            <h3>Why start with denoising?</h3>
+            <p>The baseline spent <strong class="unbroken">129.329 s</strong> on denoising, nearly 90% of its total time.
+            Even if every other stage were free, that would cap the speedup at <strong>1.12×</strong>.</p>
+            <p>I held the step count at 35 to isolate the system changes. We compiled the FP8 projections,
+            used FlashAttention-3, cached text features and sped up decoding and safety checks.
+            Mean latency fell to <strong class="unbroken">89.50 s</strong> (1.62×).
+            Denoising still took <strong class="unbroken">81.673 s</strong>. Could adjacent steps share some of that work?</p>
+            <p>In the final comparison, denoising accounted for <strong class="unbroken">92.2% of the 96.65 s saved</strong> per video.</p>
+          </div>
+        </div>
+        <details id="timing">
+          <summary>How each stage was timed</summary>
+          <div class="detailcopy">
+            <p>
+              Each GPU ran one warm-up per configuration with the model already loaded. For each video, the
+              wall clock started just before the initial noise transfer to the GPU and stopped after MP4 export
+              and GPU synchronization. CUDA events marked the stages through post-processing.
+              The remainder covers time outside the named stages.
+            </p>
+            <div class="scroll">
+              <table id="breakdown">
+                <caption>
+                  Seconds per video across 48 inputs. Each cell shows the mean ± sample standard deviation.
+                </caption>
+                <thead>
+                  <tr>
+                    <th>Stage</th>
+                    <th>Baseline · 35 steps</th>
+                    <th>Optimized · 35 steps</th>
+                    <th>Optimized · 24 steps</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p>
+              The median time fell from 144.728 s for the baseline to 48.082 s for the 24-step version,
+              a <strong>3.010×</strong> speedup. Across all 48 matched inputs, individual speedups ranged
+              from 2.99× to 3.04×.
+            </p>
+            <p>
+              The 95% bootstrap interval was 3.0056–3.0136×. Each of 10,000 resamples drew prompts
+              within each scene category, keeping both seeds and all three configurations together.
+            </p>
+            <p>
+              Both optimized pipelines skip encoding an empty input video, keep safety checks on the GPU
+              and speed up the VAE decoder that turns compressed video features into frames.
+            </p>
+            <a href="data/breakdown.csv" download>Download stage timings</a>
+          </div>
+        </details>
+      </section>
+      <section id="method" class="chapter wrap">
+        <div class="eyeline">02 <span>Method</span></div>
+        <h2>Cutting the cost of denoising</h2>
+        <p class="intro method-intro">
+          In the baseline, each denoising step runs 36 layers twice, once with the prompt and once with a negative prompt.
+          Combining these predictions is called classifier-free guidance (CFG). That adds up to
+          <b>2,520 video layer executions</b> over 35 steps.
+        </p>
+        <div class="columns method">
+          <div class="copy">
+            <h3>Where did FP8 actually run?</h3>
+            <p>Cosmos3 uses separate attention projections for text and video. Each clip has
+            <strong>28,520 video tokens</strong>, yet the default FP8 rule targeted the text projections.
+            Moving FP8 to the video projections saved just 2.2 s per clip on 12 development inputs.</p>
+            <p>Converting inputs to FP8 before each matrix multiply costs time. A custom FP8 layer slowed all 12 runs
+            without compilation. With <code>torch.compile</code>, conversion and normalization could run in one GPU kernel.
+            Mean latency fell from <strong class="unbroken">127.18 s to 96.81 s</strong>.</p>
+            <p>The prompt stays fixed throughout denoising. Each branch computes its text keys and values
+            once and reuses them on later steps.</p>
+            <h3>What could we skip?</h3>
+            <p>On 24 development inputs, switching video attention from BF16 FlashAttention-3 to
+            SageAttention (INT8 and FP8) brought mean latency to <strong class="unbroken">82.90 s</strong> at 35 steps.
+            Cutting the schedule to 24 full steps brought it to <strong class="unbroken">60.40 s</strong>.</p>
+            <p>Video attention still took <strong>61% of GPU kernel time</strong> in the profiled pass at step 5.
+            If the middle layers make similar changes on adjacent steps, reusing that change saves both attention
+            and the surrounding matrix multiplications.</p>
+            <p>Each branch skips layers 3–34 on <strong>seven of the 24 steps</strong>. At step 7, for example,
+            it saves the output of layer 34 minus the output of layer 2. At step 8 it adds that difference
+            to the new output of layer 2 and resumes at layer 35. Step 9 runs all 36 layers again.</p>
+          </div>
+          <figure class="raster">
+            <div class="figure-heading"><b>Video layers at 24 steps</b><span>1,728 → 1,280</span></div>
+            <div class="legend">
+              <span><i class="sky"></i>W8A16</span><span><i class="lime"></i>W8A8</span
+              ><span><i class="pale"></i>Reused</span>
+            </div>
+            <div class="gridframe">
+              <div class="yaxis"><span>1</span><b>Layer</b><span>36</span></div>
+              <div id="matrix" role="group" aria-label="Choose a denoising step"></div>
+            </div>
+            <p id="step-info" aria-live="polite"></p>
+            <figcaption>
+              Fig. 2 &nbsp; Reuse skips 32 layers per branch on seven steps. Compare
+              <button type="button" class="textlink" data-step="7">step 7</button> with
+              <button type="button" class="textlink" data-step="8">step 8</button>. W and A give the bit widths of the
+              stored weights and input activations. W8A16 uses a BF16 copy of the FP8 weights.
+            </figcaption>
+            <p class="grid-note">Select a step to inspect it.</p>
+          </figure>
+        </div>
+        <div class="pathway">
+          <div class="path-head"><b id="path-title">From 35 steps to 24</b><span id="path-unit">Mean end-to-end time per video</span></div>
+          <ol id="path-steps" aria-labelledby="path-title path-unit">
+            <li data-recipe="B35" data-batch="final"><strong></strong><span>BF16 · 35 steps</span></li>
+            <li data-recipe="AK35fa" data-batch="final"><strong></strong><span>Compiled FP8, FlashAttention-3, text KV cache</span></li>
+            <li data-recipe="AK35v" data-batch="I"><strong></strong><span>Switch to SageAttention</span></li>
+            <li data-recipe="AK24v" data-batch="I"><strong></strong><span>Reduce to 24 steps</span></li>
+            <li data-recipe="Full24E2" data-batch="final"><strong></strong><span>Skip 32 layers on 7 steps</span></li>
+          </ol>
+        </div>
+        <details>
+          <summary>Which changes made FP8 faster on the H100?</summary>
+          <div class="detailcopy">
+            <h3>Follow the video tokens</h3>
+            <p>
+              Cosmos3 represents a 720p clip as 31 time slices, each with a 23 × 40 grid of patches. That
+              gives 28,520 video tokens. The pinned Diffusers revision applied 8-bit weights and activations (W8A8) to
+              the text attention projections. Tracing the inputs showed that video uses
+              <code>add_q_proj</code>, <code>add_k_proj</code>, <code>add_v_proj</code> and
+              <code>to_add_out</code>.
+            </p>
+            <p>
+              The revised rule applies W8A8 to those four video projections and the three feed-forward projections
+              already using FP8. That covers <strong>36 × (4 + 3) = 252 matrices</strong> and keeps the checkpoint’s scales.
+              The H100 had room for a <strong>25.9 GiB</strong> BF16 copy of the linear weights, dequantized
+              once at load time. The first and last three steps use that copy with 16-bit activations.
+            </p>
+            <h3>Why compile the video layer?</h3>
+            <p>
+              The custom layer exposes input scaling, clipping and conversion to FP8 around
+              <code>torch._scaled_mm</code>. This lets the compiler combine those operations with nearby work.
+              All 36 layers share the compiled function. Cache updates stay outside it.
+            </p>
+            <div class="scroll">
+              <table><caption>Mean end-to-end time on the same 12 development inputs, 35 steps</caption>
+                <thead><tr><th>Configuration</th><th>Change from previous row</th><th>Time</th></tr></thead>
+                <tbody>
+                  <tr><th>Stock35</th><td>Original FP8 projection rule</td><td>122.73 s</td></tr>
+                  <tr><th>Map35</th><td>Move W8A8 to video attention projections</td><td>120.52 s</td></tr>
+                  <tr><th>FE35</th><td>Run the new implementation in eager mode</td><td>127.18 s</td></tr>
+                  <tr><th>FC35</th><td>Compile that implementation</td><td>96.81 s</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>FE35 and FC35 isolate the effect of compilation. Separate traces on two H100s show how
+            Map35 and FC35 executed the positive branch at step 5. Both launched 252 FP8 matrix kernels,
+            yet total GPU kernel launches fell from 5,098 to 1,210. In FC35, Triton fused input conversion
+            with normalization or SiLU.</p>
+            <a href="data/fp8-compile.csv" download>12 timing comparisons</a> &nbsp; · &nbsp;
+            <a href="data/compile-trace.csv" download>Kernel traces for Map35 and FC35</a>
+            <h3>Where the GPU spent time at step 5</h3>
+            <p>
+              In the positive CFG branch at step 5 of a 35-step SageAttention run, the 252 FP8
+              matrix multiplications sustained <strong>1,545 TFLOP/s</strong> over 256.36 ms of kernel
+              execution. Video attention still used 585.7 of 958.4 ms of GPU kernel time. Skipping a layer
+              saves both kinds of work.
+            </p>
+            <p>
+              SageAttention computes video attention scores with INT8 queries and keys, then multiplies
+              attention weights by values in FP8. Each video token can still attend to all 31 time slices.
+              Text attention uses FlashAttention-3.
+            </p>
+          </div>
+        </details>
+        <details>
+          <summary>What gets cached, and how do 2,520 layer executions become 1,280?</summary>
+          <div class="detailcopy">
+            <h3>Text keys and values stay fixed</h3>
+            <p>
+              Text tokens can only attend to text. Video tokens can read both text and video.
+              Only the video tokens receive the timestep embedding, so each layer’s text keys and values
+              stay fixed. Separate caches for the two branches avoid repeating 36 layers of text computation
+              on every later step, including the work for the 2,833 tokens in the negative prompt. A
+              <a href="code/check_kv.py">small BF16 CPU test</a> checks exact agreement with recomputation.
+            </p>
+            <h3>The video update is an approximation</h3>
+            <p>
+              At step 7, the decoder subtracts the output of layer 2 from the output of layer 34 and
+              saves the difference. At step 8, it adds this difference to the <em>new</em> output of layer 2.
+              This preserves the new input’s contribution while approximating the work of the middle 32 layers.
+              The decoder performs both operations in FP32 and converts the result back to BF16.
+              Each branch uses its own update once. Only a full step can supply the next update.
+            </p>
+            <p>
+              The baseline executes <strong>2 × 35 × 36 = 2,520</strong> layers per video. Reducing the schedule to 24 full steps leaves 1,728. With reuse, 17
+              steps run in full and 7 run just four layers per branch. That gives
+              <strong>2 × (17 × 36 + 7 × 4) = 1,280</strong> layer executions. In the figure, the seven
+              partial steps are 8, 10, 12, 14, 16, 18 and 20.
+            </p>
+          </div>
+        </details>
+        <details>
+          <summary>Which changes saved the most time on the development set?</summary>
+          <div class="detailcopy">
+            <p>
+              Both batches used the same 24 development prompts with one seed per prompt.
+              Each comparison kept the GPU and initial noise fixed. In batch I, switching from FlashAttention-3
+              to SageAttention cut mean latency from 89.57 s to 82.90 s, saving 6.67 s. Reducing the schedule
+              to 24 steps saved another 22.50 s.
+            </p>
+            <div class="scroll">
+              <table>
+                <caption>
+                  Mean time per clip. Speedup divides the baseline median by the candidate median within each batch.
+                </caption>
+                <thead>
+                  <tr>
+                    <th>Batch</th>
+                    <th>Configuration</th>
+                    <th>Mean time</th>
+                    <th>Speedup</th>
+                  </tr>
+                </thead>
+                <tbody id="devtable"></tbody>
+              </table>
+            </div>
+            <p>
+              Without reuse, both branches ran all 36 layers on all 24 steps. Seven partial steps skip
+              2 × 7 × 32 = 448 of 1,728 layer executions, about 26%. In batch II, the 24-step version with
+              reuse averaged 48.03 s against a fresh baseline of 144.67 s. The two 24-step variants ran in
+              separate batches, so their time difference also includes any variation between runs.
+            </p>
+            <a href="data/development.csv" download>Download development timings</a>
+          </div>
+        </details>
+      </section>
+      <section id="tradeoffs" class="chapter wrap">
+        <div class="rejected">
+          <div class="eyeline">03 <span>Trade-offs</span></div>
+          <h2>Which optimizations hurt video quality?</h2>
+          <p class="intro">
+            Cosmos3 compresses five seconds of video into <b>31 time slices</b>. To reduce attention cost,
+            we limited each video token to a window of 11 slices during steps 7–23.
+            Combined with layer reuse, this reached <b>3.155× at 26 steps</b>.
+            I saw new noise or flicker in all 24 development pairs.
+          </p>
+          <p id="trade-intro" class="watch"></p>
+          <div class="viewer" id="dev-viewer" aria-label="Development examples"></div>
+        </div>
+        <div class="decision-pair">
+          <div class="copy">
+            <h3>What caused the jump?</h3>
+            <p>At the staircase jump, the attention window shifted by eight slices. Only three of the eleven
+            stayed in view. We tested windowing and layer reuse separately. The staircase and coin clips jumped
+            with the window alone and stayed continuous with reuse alone.
+            I kept reuse and restored attention across <strong>all 31 time slices</strong>.</p>
+          </div>
+          <div class="copy">
+            <h3>Why keep 24 steps?</h3>
+            <p>The 22-step version reused work on six steps, running eight layers per branch each time.
+            The 24-step version reused work on seven steps, running just four.
+            Dropping two steps saved only <strong>32 layer executions</strong> per video and <strong class="unbroken">0.91 s</strong>
+            on average. I preferred the baseline in <strong class="unbroken">5 of 8</strong> blind comparisons at 22 steps
+            and <strong class="unbroken">2 of 8</strong> at 24. I kept the extra two steps for better visual quality.</p>
+          </div>
+        </div>
+        <details>
+          <summary>How did we isolate the cause of the scene jumps?</summary>
+          <div class="detailcopy">
+            <p>The four configurations used 26 steps and matched the GPU, prompt and initial noise for each input.
+            At the middle window boundary, attention shifted from time slices 6–16 to 14–24, counting from zero.
+            Only three of the eleven slices were shared. This abrupt change in context lined up with the staircase jump.</p>
+            <div class="scroll"><table>
+              <caption>Mean over eight development inputs. The last two columns show frame checks at the window boundaries.</caption>
+              <thead><tr><th>Attention</th><th>Reuse</th><th>Time</th><th>Staircase</th><th>Coin</th></tr></thead>
+              <tbody>
+                <tr><th>Global</th><td>Off</td><td>64.474 s</td><td>No jump</td><td>No jump</td></tr>
+                <tr><th>Global</th><td>On</td><td>53.816 s</td><td>No jump</td><td>No jump</td></tr>
+                <tr><th>11 slices</th><td>Off</td><td>52.748 s</td><td>Jump</td><td>Jump</td></tr>
+                <tr><th>11 slices</th><td>On</td><td>45.880 s</td><td>Jump</td><td>Jump</td></tr>
+              </tbody></table></div>
+            <p>At 26 steps, reusing the update from 24 middle layers saved 10.658 s per video with global attention.
+            The next test kept global attention and expanded reuse to 32 layers on a 24-step schedule.</p>
+            <a href="data/decisions.csv" download>Download the follow-up experiments</a>
+          </div>
+        </details>
+        <details>
+          <summary>Why did two fewer steps save so little? Could a dynamic rule do better?</summary>
+          <div class="detailcopy">
+            <h3>Count the layers that actually ran</h3>
+            <p>The 22-step version ran 16 full steps and six partial steps of eight layers each per branch.
+            The 24-step version ran 17 full steps and seven partial steps of just four layers each. Across the two CFG branches, the shorter schedule
+            removed only 32 of 1,280 layer executions, or 2.5%.</p>
+            <div class="scroll"><table>
+              <caption>Eight challenging development inputs. Each version was reviewed against the same baseline clips.</caption>
+              <thead><tr><th>Steps</th><th>Full + partial</th><th>Layer executions</th><th>Mean</th><th>Baseline preferred</th></tr></thead>
+              <tbody>
+                <tr><th>22</th><td>16 + 6</td><td>1,248</td><td>47.07 s</td><td>5 / 8</td></tr>
+                <tr><th>24</th><td>17 + 7</td><td>1,280</td><td>47.98 s</td><td>2 / 8</td></tr>
+              </tbody></table></div>
+            <h3>Test whether to reuse each update</h3>
+            <p>A separate 24-step test on the same eight inputs allowed reuse only when the first layer’s
+            update changed by less than a threshold. At 0.20, only 48 of 112 opportunities passed.
+            Median latency rose from 48.11 s with the fixed schedule to 55.28 s.
+            At 0.50 all 112 passed and latency returned to 48.13 s. I kept the simpler fixed schedule.</p>
+            <a href="data/decisions.csv" download>Download timings, layer counts and paired decisions</a>
+          </div>
+        </details>
+        <details>
+          <summary>Why report 3.01× when some runs reached 4×?</summary>
+          <div class="detailcopy">
+            <p>
+              In the gripper example, the 12-step run took 34.11 s against 143.86 s for the baseline.
+              It also changed the action. The gripper lifted a different object and left the target cube on the table.
+              Along with FP8 and SageAttention, it reused the difference between positive and negative
+              predictions on three steps. That reduced the number of model passes from 24 to 21.
+            </p>
+            <p>
+              A separate 14-step configuration used 24 model passes per video. Two timing tests each covered
+              24 development prompts with two seeds per prompt. Median latency fell from
+              144.471 s to 35.888 s (4.026×) in the first test and from 144.260 s to 35.920 s (4.016×) in the second.
+            </p>
+            <p>
+              The 14-step timings show how far latency could fall. I report 3.01× because the 24-step version was the
+              fastest configuration with both timings and blind comparisons on all 48 held-out inputs.
+            </p>
+            <a href="data/development-14.csv" download>Download the 14-step timings for 96 pairs</a>
+          </div>
+        </details>
+      </section>
+      <section id="quality" class="chapter wrap">
+        <div class="eyeline">04 <span>Visual quality</span></div>
+        <h2>Did the result hold up on new prompts?</h2>
+        <p class="intro">
+          The final evaluation used 24 new prompts with two seeds each. Both optimized configurations were
+          fixed in advance and compared with the same 48 baseline videos, matching the prompt and initial noise.
+          I rated all 96 pairs with labels hidden and sides randomized.
+        </p>
+        <div class="columns ratings">
+          <figure>
+            <div class="figure-heading"><b>Blind visual ratings</b><span>48 pairs per row</span></div>
+            <div id="votes"></div>
+            <figcaption>
+              Fig. 3 &nbsp; Each mark is one comparison with the 35-step BF16 baseline. “Better” means I
+              preferred the optimized clip.
+            </figcaption>
+          </figure>
+          <div class="copy">
+            <h3>What counted as a tie?</h3>
+            <p>
+              A tie meant the clips looked about equal overall. In the
+              <button class="textlink" data-show="arch">courtyard</button>, both clips reveal the
+              requested olive tree as the camera passes under the arch. In 10 of the 41 ties for the
+              24-step version, the same issue appeared on both sides. In one pair, the prompt asked for
+              a soap bubble to float upward, yet it stayed on the wand in both clips.
+            </p>
+            <p>
+              I preferred the 24-step clip in four pairs and the baseline in one. In that
+              <button class="textlink" data-show="turbine">wind turbine clip</button>, the blades in the
+              24-step video split and left ghost images. Two comparisons were inconclusive.
+            </p>
+          </div>
+        </div>
+        <details>
+          <summary>How the blind review worked</summary>
+          <div class="detailcopy">
+            <p>
+              The review player showed the original five-second clips side by side with configuration labels
+              hidden. Within each scene category, the baseline appeared equally often on the left and right.
+              This report always shows the baseline on the left.
+            </p>
+            <p>
+              The four criteria covered prompt adherence, sharpness of fine detail, noise or flicker,
+              and consistency of motion and object identity.
+            </p>
+            <p>
+              All 96 pairs received an overall verdict. The four individual ratings are complete for
+              <strong>35 of 48 pairs</strong> at 24 steps and <strong>17 of 48</strong> at 35 steps.
+              These include every clear preference, every inconclusive result and a subset of ties.
+            </p>
+            <p>
+              In the 35 detailed comparisons at 24 steps, I saw one new motion issue with the turbine blades
+              and no new cases of prompt drift, blur, noise or flicker.
+            </p>
+            <a href="data/reviews.csv" download>Download the 96 paired judgments and prompts</a>
+          </div>
+        </details>
+      </section>
+      <section id="evidence" class="chapter wrap">
+        <div class="eyeline">05 <span>Evidence</span></div>
+        <h2>How I chose the final configuration</h2>
+        <p class="intro">
+          I designed controlled tests with coding agents, who implemented each variant and automated the paired runs.
+          We used NVIDIA’s released BF16 and FP8 checkpoints without fine-tuning or distillation.
+          I ruled out 11-slice windows after seeing scene jumps. A 14-step variant reached 4× in timing tests.
+          I chose 24 steps because it was the fastest version I reviewed blind on all 48 held-out inputs.
+        </p>
+        <ol class="workflow">
+          <li><b>Set the baseline</b>NVIDIA’s 35-step example uses the Karras noise schedule. The Diffusers example disables it. I used NVIDIA’s exact timesteps.</li>
+          <li><b>Match the runs</b>Each prompt used two seeds. All versions of a given input ran on the same GPU with matching initial noise hashes.</li>
+          <li><b>Verify the work</b>The benchmark counted 1,280 layer executions per 24-step video. It checked all 121 frames for safety and exported the first 120 at 24 fps.</li>
+          <li><b>Check the action</b>Prompt adherence matters even when the motion looks natural. A smooth grasp still fails if the robot lifts the wrong object.</li>
+        </ol>
+        <details>
+          <summary>How 48 inputs produced 144 videos and 96 comparisons</summary>
+          <div class="detailcopy">
+            <p>
+              The held-out set covered six categories with four prompts per category and two seeds per prompt.
+              Each input produced three clips, one baseline and two optimized versions. Comparing each optimized
+              clip with the shared baseline gave two judgments per input.
+            </p>
+            <h3>One GPU per video</h3>
+            <p>
+              Two H100 80 GB GPUs ran independent requests. Each GPU handled one seed per prompt and ran
+              all three configurations for that seed. One card ran the baseline
+              first, then the 24-step and optimized 35-step versions. The other ran them in reverse order.
+              Each configuration ran in a fresh process with one warm-up followed by 24 timed generations
+              per card.
+            </p>
+            <h3>How two 35-step schedules differed</h3>
+            <p>
+              In the pinned revisions, the <a href="https://github.com/NVIDIA/cosmos/blob/007eeb0961ae613ab2e1c9736bcada22cf86c94f/skills/cosmos3-inference-generate-media/references/diffusers.md">NVIDIA example</a>
+              kept the Karras noise schedule and ran from timestep 995 to 128. The
+              <a href="https://github.com/huggingface/diffusers/blob/40992e4044186e292c46c3e4a4c9350d51e1b99e/docs/source/en/api/pipelines/cosmos3.md">Diffusers example</a>
+              disabled it and ran from 999 to 233. Both used 35 steps, but they evaluated the model at different noise levels.
+              The benchmark follows NVIDIA’s schedule and records the <a href="code/reference.json">exact timesteps</a> for each step count.
+            </p>
+            <h3>Model and output settings</h3>
+            <p>
+              The <a href="https://github.com/NVIDIA/cosmos/blob/007eeb0961ae613ab2e1c9736bcada22cf86c94f/docs/reference/inference_benchmarks/cosmos3-nano-generator.md">NVIDIA benchmark</a>
+              uses 189 frames for its primary video workload. The local baseline ran the BF16 Diffusers
+              pipeline at 35 UniPC steps with the same five-second output as both candidates. All versions
+              used guidance scale 6.0, the same negative prompt and the same initial FP32 noise for each
+              comparison. Each run generated 121 frames at 1280 × 720 and exported the first 120 at 24
+              fps. The seven examples on this page combine each pair into one video for synchronized playback.
+              Five come from the final evaluation and two from development.
+            </p>
+            <p>
+              Source revisions &nbsp;
+              <a href="https://github.com/NVIDIA/cosmos/tree/007eeb0961ae613ab2e1c9736bcada22cf86c94f"
+                >NVIDIA Cosmos 007eeb09</a
+              >
+              ·
+              <a
+                href="https://github.com/huggingface/diffusers/tree/40992e4044186e292c46c3e4a4c9350d51e1b99e"
+                >Diffusers 40992e40</a
+              >
+              ·
+              <a
+                href="https://huggingface.co/nvidia/Cosmos3-Nano/tree/2cb71cf6eccc2a8146b1fe1de958835cdb6266d1"
+                >Cosmos3-Nano 2cb71cf6</a
+              >
+              ·
+              <a
+                href="https://huggingface.co/nvidia/Cosmos3-Nano-FP8/tree/9d45b0910219989a76c56aae82a08007bc1b597e"
+                >FP8 9d45b091</a
+              >
+            </p>
+          </div>
+        </details>
+
+        <div class="downloads">
+          <a href="summary.pdf"
+            ><svg><use href="#paper" /></svg>One-page PDF</a
+          >
+          <a download href="code.zip" aria-label="Download code and data (ZIP)"
+            ><svg aria-hidden="true"><use href="#download" /></svg>Code &amp; data</a
+          >
+          <a download href="code/timings.csv"
+            ><svg><use href="#download" /></svg>144 timings</a
+          >
+          <a download href="data/reviews.csv"
+            ><svg><use href="#download" /></svg>96 judgments</a
+          >
+        </div>
+        <p class="fine">
+          The download includes the three inference configurations, a single-H100 benchmark and CPU
+          scripts to verify the published tables. The included guide explains how to obtain the model
+          weights, safety models and attention kernels.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Haonan An &nbsp; / &nbsp; Independent inference study</span><a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

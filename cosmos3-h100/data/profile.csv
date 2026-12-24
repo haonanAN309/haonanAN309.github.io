@@ -1,0 +1,9 @@
+tag,step,branch,video_tokens,text_tokens,family,calls,total_us
+AK35v,5,cond,28520,67,scaled_mm_linked,252,256359.194
+AK35v,5,cond,28520,67,sage_qk_int8_sv_f8,36,585669.029
+AK35v,5,cond,28520,67,mm_linked,4,20674.482
+AK35v,5,cond,28520,67,other,694,95656.307
+AK35v,5,uncond,28520,2833,scaled_mm_linked,252,256361.524
+AK35v,5,uncond,28520,2833,sage_qk_int8_sv_f8,36,640169.706
+AK35v,5,uncond,28520,2833,mm_linked,4,20223.643
+AK35v,5,uncond,28520,2833,other,694,97549.278
