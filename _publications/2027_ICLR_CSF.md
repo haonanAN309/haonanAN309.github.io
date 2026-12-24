@@ -6,9 +6,6 @@ permalink: /publication/2027_ICLR_CSF
 excerpt: '**Haonan An**, Yihang Tao, Yebin Zheng, Zihan Fang, Guang Hua, Hangcheng Cao, Guowen Xu, Yuguang Fang'
 date: 2026-12-20
 paperurl: 'https://arxiv.org/abs/2612.33163'
-paperlabel: 'View on arXiv'
-alternateurl: 'https://arxiv.org/pdf/2612.33163'
-alternatelabel: 'Download PDF'
 ---
 
 {{ page.excerpt }}

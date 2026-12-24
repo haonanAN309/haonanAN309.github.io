@@ -6,10 +6,7 @@ category: first_author
 permalink: /publication/2026_TDSC_NWaaS
 excerpt: '**Haonan An**, Qianyao Ren, Guang Hua, Tao Li, Yu Guo, Yanan Ma, Hangcheng Cao, Yuguang Fang'
 date: 2026-03-01
-paperurl: 'https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=11625983'
-paperlabel: 'Download IEEE PDF'
-alternateurl: 'https://www.computer.org/csdl/journal/tq/2026/06/11625983/2isEMUZfMoo'
-alternatelabel: 'IEEE article'
+paperurl: 'https://ieeexplore.ieee.org/document/11625983'
 ---
 
 <!-- venue: '' -->

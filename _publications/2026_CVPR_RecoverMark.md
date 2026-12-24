@@ -7,9 +7,7 @@ permalink: /publication/2026_CVPR_RecoverMark
 excerpt: '**Haonan An**, Xiaohui Ye, Guang Hua, Yihang Tao, Hangcheng Cao, Xiangyu Yu, Yuguang Fang'
 date: 2026-02-21
 paperurl: 'https://openaccess.thecvf.com/content/CVPR2026/papers/An_RecoverMark_Robust_Watermarking_for_Localization_and_Recovery_of_Manipulated_Faces_CVPR_2026_paper.pdf'
-paperlabel: 'Download CVPR PDF'
-alternateurl: 'https://arxiv.org/abs/2602.20618'
-alternatelabel: 'arXiv'
+codeurl: 'https://github.com/haonanAN309/CVPR-2026-Official-Implementation-RecoverMark'
 ---
 <!-- venue: '' -->
 <!-- slidesurl: '' -->
